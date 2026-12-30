@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crystals in Krystal Kore, João Azevedo</title>
+<meta name="description" content="How I programmed the crystals that open paths, move objects and explode in a 2D Unity puzzle-platformer.">
+<link rel="canonical" href="https://pinguspt.github.io/krystal-kore.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Crystals in Krystal Kore">
+<meta property="og:description" content="How I programmed the crystals that open paths, move objects and explode in a 2D Unity puzzle-platformer.">
+<meta property="og:url" content="https://pinguspt.github.io/krystal-kore.html">
+<meta property="og:image" content="https://pinguspt.github.io/media/krystal-kore.webp">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top page-top">
+  <nav aria-label="Main">
+    <a href="./">João Azevedo</a>
+    <a href="./#work">All projects</a>
+    <a href="Joao-Azevedo-CV.pdf">CV</a>
+  </nav>
+</header>
+<main class="wrap page">
+  <h1>Crystals in Krystal Kore</h1>
+  <p class="meta">2D puzzle-platformer prototype, university team of 4, two months, 2023 to 2024. Unity 2022, C#.<br>I programmed the crystals, the player and the save system.</p>
+
+  <img src="media/krystal-kore-crystals.webp" width="680" height="399" alt="A Krystal Kore level with tall blue crystals, purple crystal platforms and a small red crystal">
+
+  <h2>Three crystals, three rules</h2>
+  <ul>
+    <li><b>Blue</b> grows while you hold E, shrinks while you hold Q, and stops when you let go.</li>
+    <li><b>Purple</b> switches between solid and gone. On objects with physics, it switches between heavy and light.</li>
+    <li><b>Red</b> explodes, breaks walls and gears, hurts the player if they stand too close, and comes back after six seconds.</li>
+  </ul>
+  <p>Using a power affects every crystal of that color in the level, not only the one next to you. Some are inverted: they shrink when the others grow. That is what makes the puzzles work.</p>
+
+  <h2>One call for every crystal</h2>
+  <p>Each color has a controller with a delegate. When the level starts, every crystal adds its method to it, so the player script makes one call and doesn’t need to know which crystals exist.</p>
+<pre tabindex="0"><code>CristalAzul[] allObjsAry = Resources.FindObjectsOfTypeAll(typeof(CristalAzul)) as CristalAzul[];
+for (var i = 0; i &lt; allObjsAry.Length ; ++i)
+{
+    if(allObjsAry[i] != null)
+    {
+        myDelegateShrink += allObjsAry[i].GetComponent&lt;CristalAzul&gt;().Srink;
+        myDelegateGrow += allObjsAry[i].GetComponent&lt;CristalAzul&gt;().Grow;
+        myDelegateStop += allObjsAry[i].GetComponent&lt;CristalAzul&gt;().StopAnimation;
+    }
+}</code></pre>
+<p class="credit"><a href="https://github.com/PingusPT/KrystalKore/blob/a021c94c822c4171515694938e4ce00cc48ff031/Assets/Scripts/CristalControler.cs#L20-L33">CristalControler.cs</a></p>
+
+  <h2>One animation, played both ways</h2>
+  <p>A blue crystal can stop halfway and turn back at any moment. Instead of separate grow and shrink animations, I use one and change its speed: 1 to grow, -1 to shrink, 0 to stop. Inverted crystals swap the sign.</p>
+<pre tabindex="0"><code>virtual public void Grow()
+{
+    if (!Invertido)
+    {
+        anim.SetFloat("Speed", 1);
+    }
+    else
+    {
+        anim.SetFloat("Speed", -1);
+    }
+}</code></pre>
+<p class="credit"><a href="https://github.com/PingusPT/KrystalKore/blob/a021c94c822c4171515694938e4ce00cc48ff031/Assets/Scripts/CristalAzul.cs">CristalAzul.cs</a></p>
+
+  <p>With the speed at -1 or 1, the animation time keeps running past the start or the end, and the crystal would react late to the next input. Each frame I clamp it back to 0 or 1.</p>
+
+  <h2>Grabbing objects</h2>
+  <p>A grabbed object has to follow the hand without pushing the player around. While it is held, I make it kinematic and turn off the forces it sends and receives.</p>
+<pre tabindex="0"><code>if (rgbGrabed.bodyType == RigidbodyType2D.Dynamic)
+{
+    rgbGrabed.bodyType = RigidbodyType2D.Kinematic;
+    colliderGrabed.forceReceiveLayers = GrabNothing;
+    colliderGrabed.forceSendLayers = GrabNothing;
+}
+
+GrabedObject.transform.position = GrabPoint.transform.position;</code></pre>
+<p class="credit"><a href="https://github.com/PingusPT/KrystalKore/blob/a021c94c822c4171515694938e4ce00cc48ff031/Assets/Scripts/PlayerMovement.cs">PlayerMovement.cs</a></p>
+
+  <h2>What I would change today</h2>
+  <ul>
+    <li>The save file remembers broken walls by their order in the scene, with a fixed list of five. I would give each wall an ID, so adding one doesn’t break old saves.</li>
+    <li>Saves use <code>BinaryFormatter</code>, which Microsoft now advises against for security. I would use JSON.</li>
+  </ul>
+
+  <p class="links">
+    <a href="https://sabrinams.itch.io/krystal-kore">itch.io page</a>
+    <a href="https://youtu.be/TD-G4hNcVXw">Trailer</a>
+    <a href="https://github.com/PingusPT/KrystalKore">Full source on GitHub</a>
+  </p>
+<p class="next">Questions about this? <a href="mailto:joaocarlosbarrosazevedo@gmail.com">joaocarlosbarrosazevedo@gmail.com</a></p>
+</main>
+<script src="site.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Enemy squads in Shadow of the Oni, João Azevedo</title>
+<meta name="description" content="How enemies share positions around the player and take turns to attack, with Behavior Trees and EQS in Unreal Engine 5.3.">
+<link rel="canonical" href="https://pinguspt.github.io/shadow-of-the-oni.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Enemy squads in Shadow of the Oni">
+<meta property="og:description" content="How enemies share positions around the player and take turns to attack, with Behavior Trees and EQS in Unreal Engine 5.3.">
+<meta property="og:url" content="https://pinguspt.github.io/shadow-of-the-oni.html">
+<meta property="og:image" content="https://pinguspt.github.io/media/shadow-of-the-oni.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#121212">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap top page-top">
+  <nav aria-label="Main">
+    <a href="./">João Azevedo</a>
+    <a href="./#work">All projects</a>
+    <a href="Joao-Azevedo-CV.pdf">CV</a>
+  </nav>
+</header>
+<main class="wrap page">
+  <h1>Enemy squads in Shadow of the Oni</h1>
+  <p class="meta">Hack and slash, university team of 5, 2024 to 2025. Unreal Engine 5.3, C++ and Blueprints.<br>I built the squad controller, the enemy Behavior Trees, the EQS query and the spawner.</p>
+
+  <article class="clipbox">
+    <h3 hidden>Shadow of the Oni</h3>
+    <video src="media/shadow-of-the-oni.mp4" poster="media/shadow-of-the-oni.jpg" width="1120" height="494" muted loop playsinline preload="none" aria-label="Shadow of the Oni gameplay: a swordswoman fights enemies at night"></video>
+  </article>
+
+  <h2>The problem</h2>
+  <p>If every enemy simply chases the player, they bunch up in one spot and all hit at once. I wanted them to surround the player and take turns.</p>
+
+  <h2>The squad controller</h2>
+  <p>One actor in the level, <code>BP_CombatSquadController</code>, knows which enemies are fighting. It has a maximum size, keeps track of which position each member holds, and decides who may attack.</p>
+  <figure>
+    <svg viewBox="0 0 640 300" role="img" aria-label="Diagram: enemies hold separate points on a circle around the player. One has permission to attack, the others wait. An enemy outside the circle roams because the squad is full.">
+      <circle cx="270" cy="150" r="105" fill="none" stroke="#666" stroke-dasharray="4 6"/>
+      <circle cx="270" cy="150" r="17" fill="#f5f5f5"/><text x="270" y="188">Player</text>
+      <g fill="#121212" stroke="#a3a3a3" stroke-width="2"><circle cx="270" cy="45" r="13"/><circle cx="170" cy="118" r="13"/><circle cx="208" cy="235" r="13"/><circle cx="332" cy="235" r="13"/></g>
+      <circle cx="370" cy="118" r="13" fill="#e0574f"/><path d="M352 124 L298 141 m10 -10 l-10 10 l14 4" fill="none" stroke="#e0574f" stroke-width="2"/>
+      <circle cx="545" cy="205" r="13" fill="#121212" stroke="#a3a3a3" stroke-width="2"/>
+      <text x="270" y="24">Waiting</text><text x="118" y="122">Waiting</text><text x="150" y="258">Waiting</text><text x="390" y="258">Waiting</text><text x="425" y="104">Attacking</text><text x="545" y="244">Squad full: roams</text>
+    </svg>
+  </figure>
+
+  <h2>What each enemy does</h2>
+  <ol>
+    <li>When it gets close to the player, it tries to enter the squad. If there is no room, it roams outside the fight and stays out of the combat area.</li>
+    <li>Inside the squad, it runs an EQS query that generates points on a circle around the player and scores them by path length.</li>
+    <li>It gives the results to the squad controller, which returns a point that no other member has taken. The enemy moves there to flank.</li>
+    <li>It asks the controller for permission to attack. If somebody else is attacking, it holds its position.</li>
+    <li>It leaves the squad when it dies or gets too far away, which frees its place for another enemy. Taking damage interrupts it, and at low health it retreats.</li>
+  </ol>
+  <p>Each step is a small Behavior Tree task (<code>BTT_TryEnterSquad</code>, <code>BTT_RunEQSResults</code>, <code>BTT_AskSquadIfCanAttack</code>, <code>BTT_LeaveCombatSquad</code>). The enemies talk to the squad through a Blueprint interface. The heavy enemy, Badocha, joins through its own path so it is counted apart from the smaller ones.</p>
+
+  <h2>Spawning where the player isn’t looking</h2>
+  <p>The spawner runs in waves, with a number of each enemy type per wave and a cap on how many can be alive. Before spawning, it checks whether the point is behind the camera, so enemies don’t pop into view.</p>
+
+  <h2>Abilities in GAS</h2>
+  <p>The player’s combo, roll and buffs, and the enemies’ attacks, are Gameplay Abilities. The characters share a C++ base class with the ability system component and this attribute set, and the abilities themselves are Blueprints.</p>
+<pre tabindex="0"><code>UCLASS()
+class OITOTAREFASDESUSANOO_API UBaseAttributeSet : public UAttributeSet
+{
+	GENERATED_BODY()
+
+public:
+	UPROPERTY(BlueprintReadWrite,EditAnywhere, Category = "Attribute")
+	FGameplayAttributeData Health;
+	ATTRIBUTE_ACCESSORS(UBaseAttributeSet, Health);
+
+	UPROPERTY(BlueprintReadWrite,EditAnywhere, Category = "Attribute")
+	FGameplayAttributeData Speed;
+	ATTRIBUTE_ACCESSORS(UBaseAttributeSet, Speed);
+};</code></pre>
+<p class="credit"><a href="https://github.com/PingusPT/Shadow-of-The-Oni/blob/f3daf0e001e2093812145149f8d77fd0e0bda7aa/Source/OitoTarefasDeSusanoo/BaseAttributeSet.h">BaseAttributeSet.h</a></p>
+
+  <p class="links"><a href="https://github.com/PingusPT/Shadow-of-The-Oni">Full source on GitHub</a></p>
+<p class="next">Questions about this? <a href="mailto:joaocarlosbarrosazevedo@gmail.com">joaocarlosbarrosazevedo@gmail.com</a></p>
+</main>
+<script src="site.js" defer></script>
+</body>
+</html>
