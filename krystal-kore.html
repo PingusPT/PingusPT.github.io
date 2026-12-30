@@ -51,7 +51,7 @@ for (var i = 0; i &lt; allObjsAry.Length ; ++i)
         myDelegateStop += allObjsAry[i].GetComponent&lt;CristalAzul&gt;().StopAnimation;
     }
 }</code></pre>
-<p class="credit"><a href="https://github.com/PingusPT/KrystalKore/blob/a021c94c822c4171515694938e4ce00cc48ff031/Assets/Scripts/CristalControler.cs#L20-L33">CristalControler.cs</a></p>
+<p class="credit"><a href="https://github.com/PingusPT/KrystalKore/blob/565ebbb6ad60e80190dc40579958b5a21d793500/Assets/Scripts/CristalControler.cs#L20-L33">CristalControler.cs</a></p>
 
   <h2>One animation, played both ways</h2>
   <p>A blue crystal can stop halfway and turn back at any moment. Instead of separate grow and shrink animations, I use one and change its speed: 1 to grow, -1 to shrink, 0 to stop. Inverted crystals swap the sign.</p>
@@ -66,7 +66,7 @@ for (var i = 0; i &lt; allObjsAry.Length ; ++i)
         anim.SetFloat("Speed", -1);
     }
 }</code></pre>
-<p class="credit"><a href="https://github.com/PingusPT/KrystalKore/blob/a021c94c822c4171515694938e4ce00cc48ff031/Assets/Scripts/CristalAzul.cs">CristalAzul.cs</a></p>
+<p class="credit"><a href="https://github.com/PingusPT/KrystalKore/blob/565ebbb6ad60e80190dc40579958b5a21d793500/Assets/Scripts/CristalAzul.cs">CristalAzul.cs</a></p>
 
   <p>With the speed at -1 or 1, the animation time keeps running past the start or the end, and the crystal would react late to the next input. Each frame I clamp it back to 0 or 1.</p>
 
@@ -80,7 +80,7 @@ for (var i = 0; i &lt; allObjsAry.Length ; ++i)
 }
 
 GrabedObject.transform.position = GrabPoint.transform.position;</code></pre>
-<p class="credit"><a href="https://github.com/PingusPT/KrystalKore/blob/a021c94c822c4171515694938e4ce00cc48ff031/Assets/Scripts/PlayerMovement.cs">PlayerMovement.cs</a></p>
+<p class="credit"><a href="https://github.com/PingusPT/KrystalKore/blob/565ebbb6ad60e80190dc40579958b5a21d793500/Assets/Scripts/PlayerMovement.cs">PlayerMovement.cs</a></p>
 
   <h2>What I would change today</h2>
   <ul>
